@@ -55,9 +55,30 @@ return Number(n||0).toLocaleString('es-MX',{
 style:'currency',currency:'MXN'
 });
 }
+function movimientos(){
+let manuales=data.filter(x=>
+x.type==='Ingreso'||x.type==='Gasto'
+);
 
+let automaticos=data
+.filter(x=>x.type==='Factura'&&
+(x.kind==='Emitida'||x.kind==='Recibida'))
+.map(x=>({
+...x,
+type:x.kind==='Emitida'?'Ingreso':'Gasto'
+}))
+.filter(f=>!manuales.some(m=>
+m.type===f.type&&
+m.date===f.date&&
+Number(m.amount)===Number(f.amount)&&
+m.desc===f.desc
+));
+
+return [...manuales,...automaticos];
+}
 function home(){
-let y=data.filter(x=>(x.date||'').startsWith('2027'));
+let y=movimientos().filter(x=>
+(x.date||'').startsWith('2027'));
 let sum=t=>y.filter(x=>x.type===t)
 .reduce((a,x)=>a+Number(x.amount||0),0);
 
@@ -126,7 +147,9 @@ ${['Ingreso','Gasto'].includes(type)?
 
 let ul=document.getElementById('items');
 
-data.filter(x=>x.type===type).forEach(x=>{
+(['Ingreso','Gasto'].includes(type)
+? movimientos() : data)
+.filter(x=>x.type===type).forEach(x=>{
 let li=document.createElement('li');
 li.textContent=x.date+' · '+x.desc+
 (x.amount?' · '+money(x.amount):'');
